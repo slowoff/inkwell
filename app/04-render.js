@@ -119,11 +119,15 @@ stage.appendChild(tMove);
    them (the graphics chip does that, nothing has to be drawn). See moveInk. */
 let MX = 0, MY = 0;
 const LAYER_MAX_PX = 14e6;   // iPad Safari refuses canvases above about 16.7 million pixels
+// (2.9.2) Rafael: moving the page sideways stuttered and jumped. The side margin was only 10 % of the width (~70 px
+// with the binder open), so every ~50 px of a sideways pan copied the whole layers and repainted a strip (a stall on
+// a full page). Sideways now gets 30 %, like the 35 % up and down.
+const MARGIN_X = 0.3, MARGIN_Y = 0.35;
 function setMargins(){
   let k = 1;
-  while(k > 0.05 && (W + 2 * k * W * 0.1) * (H + 2 * k * H * 0.35) * dpr * dpr > LAYER_MAX_PX) k *= 0.8;
-  if((W + 2 * k * W * 0.1) * (H + 2 * k * H * 0.35) * dpr * dpr > LAYER_MAX_PX) k = 0;
-  MX = Math.round(W * 0.1 * k); MY = Math.round(H * 0.35 * k);
+  while(k > 0.05 && (W + 2 * k * W * MARGIN_X) * (H + 2 * k * H * MARGIN_Y) * dpr * dpr > LAYER_MAX_PX) k *= 0.8;
+  if((W + 2 * k * W * MARGIN_X) * (H + 2 * k * H * MARGIN_Y) * dpr * dpr > LAYER_MAX_PX) k = 0;
+  MX = Math.round(W * MARGIN_X * k); MY = Math.round(H * MARGIN_Y * k);
 }
 const toWorld = (sx, sy) => [(sx - cam.ox) / cam.z, (sy - cam.oy) / cam.z];
 const viewRect = () => [-cam.ox / cam.z, -cam.oy / cam.z, (W - cam.ox) / cam.z, (H - cam.oy) / cam.z];

@@ -662,6 +662,7 @@ async function renderVersion(){
 }
 /* (1.47) Change log: "See changes" next to the version in Settings. Newest first; add an entry with every release. */
 const CHANGELOG = [
+  ['2.9.3', '2026-12-01', ['Moving the page sideways is smoother: it no longer stutters and catches up every few centimetres']],
   ['2.9.2', '2026-12-01', ['Moving the page with a finger no longer gets stuck and then jumps, and the iPad Copy / Paste bar no longer pops up while you do it']],
   ['2.9.1', '2026-11-26', ['Set square: put the Pencil on the degree half circle and a dot shows on the edge at that angle, with the angle beside it. Slide along the scale to move it; lift the Pencil to place the dot. Slide off the scale before lifting to place nothing']],
   ['2.9', '2026-11-26', ['Ruler and set square: nothing gets drawn under them any more. A line that runs into them stops at the edge; drawing along the edges works as before', 'Set square: hold the Pencil on an angle number (or a tick) of the degree scale and a dot appears just outside the edge at that angle. Then draw the line from the 0 point to the dot']],

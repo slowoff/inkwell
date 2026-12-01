@@ -59,6 +59,18 @@ async def main():
         await page.wait_for_timeout(200)
         ox1 = await page.evaluate("__inkwell.cam.ox")
         check(abs((ox1 - ox0) + 120) < 2, f'finger pan moves the page sideways ({ox1 - ox0:.1f} px, want -120)')
+        # (2.9.2) a sideways pan of 120 px slides the layers without copying/repainting them (side margin 30 %)
+        m = await page.evaluate("({mx: __inkwell.layerOff[0], w: document.getElementById('stage').clientWidth})")
+        check(m['mx'] >= 0.29 * m['w'], f"side margin is ~30 % of the stage ({m['mx']} of {m['w']})")
+        mv0 = await page.evaluate("__inkwell.inkAt.moves")
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x0, 'y': y0}]})
+        for i in range(1, 16):
+            await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x0 + i * 8, 'y': y0}]})
+            await page.wait_for_timeout(16)
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        await page.wait_for_timeout(300)
+        mv1 = await page.evaluate("__inkwell.inkAt.moves")
+        check(mv1 == mv0, f'120 px sideways pan needs no layer copy ({mv1 - mv0} copies)')
 
         # finger tap on a text box still opens it for typing
         await page.evaluate("""() => { const c = __inkwell.cam, w = (300 - c.ox) / c.z, h = (200 - c.oy) / c.z;

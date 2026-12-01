@@ -44,6 +44,24 @@ for(const t of ['touchend', 'touchcancel']) document.addEventListener(t, e => {
 }, {passive: true, capture: true});
 stage.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());
+// (2.9.2) Rafael: moving the page with a finger sometimes stuck, then jumped, and the iOS Copy / Paste bar appeared.
+// A finger held still for a moment starts iOS's long-press text selection: it cancels the pointer (the pan stops) and
+// selects words nearby. Finger touches on the page itself (not on buttons, fields, menus or the text box being typed
+// in) now stop that default, and selections can't start on the page outside editable text. The Pencil is left alone
+// (Scribble).
+const STAGE_NATIVE = 'button,a,input,textarea,select,label,option,[contenteditable="true"],.pf,.pop,.sel-menu,.sel-colors,.fmt,.modal';
+stage.addEventListener('touchstart', e => {
+  if([...e.changedTouches].some(t => t.touchType === 'stylus')) return;
+  const tg = e.target;
+  if(tg && tg.closest && tg.closest(STAGE_NATIVE)) return;
+  if(e.cancelable) e.preventDefault();
+}, {passive: false});
+document.addEventListener('selectstart', e => {
+  const tg = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
+  if(!tg || !stage.contains(tg)) return;
+  if(tg.closest('input,textarea,[contenteditable="true"],.pf')) return;
+  e.preventDefault();
+});
 
 // (1.69.2) Rafael's iPad showed its Copy / Look Up / Translate / Search Web bar at the top left while he was writing:
 // iOS shows that bar for any text selection left on the screen (the page title, a hidden helper field, words in the

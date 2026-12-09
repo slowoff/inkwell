@@ -662,6 +662,7 @@ async function renderVersion(){
 }
 /* (1.47) Change log: "See changes" next to the version in Settings. Newest first; add an entry with every release. */
 const CHANGELOG = [
+  ['2.10', '2026-12-09', ['Selected text (also Claude answers put on the page) has a width grip on its right edge: drag it to make the text wider or narrower. The text wraps again and keeps its size; boxes below it move up or down with it']],
   ['2.9.3', '2026-12-01', ['Moving the page sideways is smoother: it no longer stutters and catches up every few centimetres']],
   ['2.9.2', '2026-12-01', ['Moving the page with a finger no longer gets stuck and then jumps, and the iPad Copy / Paste bar no longer pops up while you do it']],
   ['2.9.1', '2026-11-26', ['Set square: put the Pencil on the degree half circle and a dot shows on the edge at that angle, with the angle beside it. Slide along the scale to move it; lift the Pencil to place the dot. Slide off the scale before lifting to place nothing']],

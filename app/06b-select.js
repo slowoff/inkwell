@@ -187,7 +187,8 @@ selRect.addEventListener('pointerdown', e => {
   if(!sel || !cur) return;
   e.stopPropagation(); e.preventDefault();
   const [sx, sy] = pt(e);
-  selDrag = {id: e.pointerId, sx, sy, handle: e.target.id === 'selHandle', rot: !!e.target.closest('#selRot'), orig: sel.ids.map(id => cur.items.get(id)), b: sel.b.slice(), moved: false};
+  selDrag = {id: e.pointerId, sx, sy, handle: e.target.id === 'selHandle', wide: e.target.id === 'selWide', rot: !!e.target.closest('#selRot'), orig: sel.ids.map(id => cur.items.get(id)), b: sel.b.slice(), moved: false};
+  if(selDrag.wide) selDrag.box0 = new Map(selDrag.orig.map(it => [it.id, itemBox(it)]));
   if(selDrag.rot){
     const b = sel.b; selDrag.cx = (b[0] + b[2]) / 2; selDrag.cy = (b[1] + b[3]) / 2; const [wx, wy] = toWorld(sx, sy); selDrag.a0 = Math.atan2(wy - selDrag.cy, wx - selDrag.cx);
     // angle the selection already has (shown and snapped as a total); mixed angles count from 0
@@ -212,6 +213,26 @@ selRect.addEventListener('pointermove', e => {
     tot = normDeg(tot);                          // whole degrees: what is shown is what is applied
     const lab = $('selAng'); lab.hidden = false; lab.textContent = tot + '°';
     tf = {r: normDeg(tot - selDrag.base) * Math.PI / 180, ax: selDrag.cx, ay: selDrag.cy};
+  } else if(selDrag.wide){
+    // (2.10) text width only: text wraps again, size stays; things below a text box move with its new height
+    const dw = (sx - selDrag.sx) / cam.z, b0 = selDrag.box0, dh = new Map();
+    for(const it of selDrag.orig){
+      if(it.t !== 'x') continue;
+      const w = Math.max(60, it.w + dw), o = Object.assign({}, it, {w});
+      cur.items.set(it.id, o); itemEl(o);
+      const q = b0.get(it.id), el = elMap.get(it.id);
+      dh.set(it.id, (el ? el.offsetHeight : q[3] - q[1]) - (q[3] - q[1]));
+    }
+    const moved = selDrag.orig.map(it => {
+      const q = b0.get(it.id); let dy = 0;
+      for(const [id, d] of dh) if(id !== it.id && b0.get(id)[3] <= q[1] + 1) dy += d;
+      const base = cur.items.get(it.id);
+      return dy ? transformItem(base, {dx: 0, dy, s: 1, ax: 0, ay: 0}) : base;
+    });
+    for(const it of moved){ cur.items.set(it.id, it); if(it.t !== 's') itemEl(it); cur.lastId = it.id; }
+    selDrag.cur = moved;
+    computeSel(); invalidate(0, 1, 1);
+    return;
   } else if(selDrag.handle){
     const b = selDrag.b, w0 = (b[2] - b[0]) * cam.z, h0 = (b[3] - b[1]) * cam.z;
     const s = Math.max(0.1, 1 + ((sx - selDrag.sx) + (sy - selDrag.sy)) / Math.max(20, w0 + h0));
@@ -229,7 +250,7 @@ const endSelDrag = e => {
   if(d.moved && d.cur){ commit(d.orig.map(it => [it.id, it]), d.cur.map(it => [it.id, it])); changed(); }
   else if(!d.moved){
     // (1.63) Tap mode: a tap inside the selection adds or drops the thing under it
-    if(tapPick() && !d.handle && !d.rot){ tapSelect(d.sx, d.sy, null); return; }
+    if(tapPick() && !d.handle && !d.rot && !d.wide){ tapSelect(d.sx, d.sy, null); return; }
     // tap inside the selection: open a formula or a text box directly
     if(d.orig.length === 1){ const it = d.orig[0]; if(it.t === 'm'){ clearSel(); openMath(it); } else if(it.t === 'x'){ clearSel(); startEditing(it.id); } }
   }
@@ -242,6 +263,7 @@ function renderGroupBtns(){
   const oneGroup = gs.size === 1 && !gs.has('');
   $('selGroup').hidden = its.length < 2 || oneGroup;
   $('selUngroup').hidden = !its.some(it => it.g);
+  selRect.classList.toggle('wide', its.some(it => it.t === 'x'));   // (2.10) text width grip
   $('selMath').hidden = !its.some(it => it.t === 's' && !it.hl) || its.some(it => it.t !== 's');
   $('selGraph').hidden = !GAdd.find(its);
   $('selSize').hidden = !Tech.sizeTarget(its);   // (2.0) technical notebook: type an exact size

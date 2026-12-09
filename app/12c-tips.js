@@ -77,6 +77,7 @@ const TIP_TEXT = [
   ['#selGroup', 'Group', 'Keep the selected things together as one'],
   ['#selUngroup', 'Ungroup', 'Split the group back into its parts'],
   ['#selSize', 'Size', 'Type an exact size in mm'],
+  ['#selWide', 'Text width', 'Drag to make the text wider or narrower; the text wraps again and keeps its size'],
   ['#selRot90', 'Rotate 90°', 'Turn the selection a quarter clockwise'],
   ['#selOrder', 'Arrange', 'Bring the selection to the front or send it to the back'],
   ['#selText', 'Text', 'The imported page text inside your selection'],

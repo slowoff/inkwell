@@ -169,7 +169,10 @@
       <div class="stage-empty" id="stageEmpty" hidden><div><h3>No page open</h3><p>Pick a page on the left or create a new one.</p></div></div>
     </div>
   </main>
+  <div class="tab-strip" id="tabStrip" role="tablist" aria-label="Open pages" hidden></div>
+  <div class="split-pane" id="splitPane" hidden><div class="sp-view" id="spView"></div><div class="sp-chip"><button type="button" class="sp-name" id="spName" title="Write on this page"></button><button type="button" class="sp-x" id="spClose" title="Close split view: only the other page stays" aria-label="Close split view"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div></div>
 </div>
+<div class="snap-zone" id="snapZone" hidden><span id="snapLabel"></span></div>
 
 <!-- popovers -->
 <div class="pop" id="paperPop" hidden>
@@ -288,6 +291,13 @@
 <div class="pop fade-pop" id="fadePop" hidden>
   <label class="field"><span>Fade <b id="fadeVal">100 %</b></span><input type="range" id="fadeRange" min="10" max="100" step="5" value="100"></label>
   <p class="hint">Lower = lighter. 100 % is normal.</p>
+</div>
+
+<div class="pop" id="tabPop" hidden>
+  <div class="pop-title">Open this page</div>
+  <button class="menu-item" data-open="tab">In a new tab</button>
+  <button class="menu-item" data-open="L">On the left, beside this one</button>
+  <button class="menu-item" data-open="R">On the right, beside this one</button>
 </div>
 
 <div class="pop" id="newPop" hidden>

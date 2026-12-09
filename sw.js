@@ -1,5 +1,5 @@
 // Inkwell offline cache. Bump VERSION whenever app files change.
-const VERSION = 'inkwell-2.10';   // releases: 1.0, then 1.1, 1.2, …
+const VERSION = 'inkwell-2.11';   // releases: 1.0, then 1.1, 1.2, …
 const SHELL = [
   './', './index.html', './app.css', './config.js', './manifest.webmanifest',
   './core/util.js', './core/ink.js', './core/merge.js', './core/text.js',
@@ -15,6 +15,7 @@ const SHELL = [
   './app/06c-answer-lines.js',
   './app/06d-text.js',
   './app/07-binder.js',
+  './app/07b-tabs.js',
   './app/08-import-export.js',
   './app/09-settings.js',
   './app/10-shapes.js',

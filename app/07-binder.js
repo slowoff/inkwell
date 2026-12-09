@@ -19,6 +19,8 @@ function normBg(bg){
 }
 async function openPage(id, opts = {}){
   if(cur && cur.id === id){ if(width() === 'narrow') app.dataset.view = 'editor'; return; }
+  if(PageTabs.before(id, opts)) return;   // (2.11) the page on the other half of split view: that half becomes the live one
+  const prev = cur ? cur.id : null;
   await closeCurrent();
   const page = getDoc(id);
   if(!page){ showEmpty(); return; }
@@ -47,6 +49,7 @@ async function openPage(id, opts = {}){
   markActivePage(); markBadgeSoon();
   if(width() === 'narrow') app.dataset.view = 'editor';
   if(Ask.histOpen && !$('askPanel').hidden) Ask.showHistory();   // (1.68) the chat filter follows the open page
+  PageTabs.after(id, prev, opts);   // (2.11) tabs and split view
 }
 async function closeCurrent(){
   closeWheel();
@@ -212,6 +215,7 @@ function pageItemHTML(p, path){
 }
 function pathOf(p){ const s = getDoc(p.data.sec), nb = s && getDoc(s.data.nb); return (nb ? nb.data.name + ' › ' : '') + (s ? s.data.name : ''); }
 async function renderList(){
+  PageTabs.prune();   // (2.11) tabs of deleted pages go, titles follow
   const q = $('search').value.trim();
   if(q){ renderSearch(q); return; }
   $('editSec').hidden = false; $('newPage').parentElement.hidden = false;
@@ -359,6 +363,7 @@ function roRows(){
 }
 function roMove(e){
   if(!ro || e.pointerId !== ro.pid) return;
+  if(ro.on) ro.far = Math.max(ro.far || 0, Math.hypot(e.clientX - ro.x, e.clientY - ro.y));
   if(!ro.on){
     const d = Math.hypot(e.clientX - ro.x, e.clientY - ro.y);
     if(ro.mouse){ if(d > 6) roBegin(); else return; }
@@ -376,6 +381,10 @@ function roMove(e){
   if(ro.kind === 'page'){
     const under = document.elementFromPoint(e.clientX, e.clientY), sr = under && under.closest('#nbList .sec-row[data-sec]');
     if(sr){ const p = getDoc(ro.id); if(p && sr.dataset.sec !== p.data.sec){ sr.classList.add('ro-into'); ro.drop = {into: sr.dataset.sec}; } return; }
+    // (2.11) onto the page: left / right half for split view, the middle (or the tab strip) for a new tab
+    const z = PageTabs.zoneAt(e.clientX, e.clientY);
+    PageTabs.showZone(z, 'page');
+    if(z){ ro.drop = {tabs: z === 'strip' ? 'mid' : z}; return; }
   }
   const rows = roRows().filter(r => r !== ro.el);
   let best = null, bd = Infinity;
@@ -401,6 +410,7 @@ async function roRenumber(list, extra){
 }
 async function roDrop(st){
   const me = getDoc(st.id), dr = st.drop; if(!me || !dr) return;
+  if(dr.tabs){ await PageTabs.dropOn(me.id, dr.tabs, 'page'); return; }
   if(dr.into){   // page onto a section in the left column
     const s = getDoc(dr.into); if(!s) return;
     const top = pagesOf(s.id).reduce((m, p) => Math.min(m, p.data.order || 0), 1);
@@ -433,6 +443,9 @@ function roEnd(e, cancel){
   roClickBlock = Date.now();
   st.ghost.remove(); st.line.remove(); st.el.classList.remove('ro-drag'); document.body.classList.remove('ro-on');
   document.querySelectorAll('.ro-into').forEach(x => x.classList.remove('ro-into'));
+  $('snapZone').hidden = true;
+  // (2.11) a page held and let go without moving: Open in new tab / on the left / on the right
+  if(!cancel && st.kind === 'page' && !st.mouse && (st.far || 0) < 12){ tabMenu(st.id, st.el); return; }
   if(!cancel) roDrop(st).catch(err => { console.warn('reorder', err); toast('Could not move it'); });
 }
 for(const id of ['nbList', 'pageList']){
@@ -1437,7 +1450,7 @@ function openPop(id, anchor){
   p._anchor = anchor; anchor.classList.add('pop-open');
 }
 function closePop(id){ const p = $(id); p.hidden = true; if(p._anchor){ p._anchor.classList.remove('pop-open'); p._anchor = null; } }
-function closePops(){ for(const id of ['techPop', 'sizePop', 'layerPop', 'paperPop', 'morePop', 'newPop', 'colorPop', 'tcolorPop', 'shapePop', 'laterPop', 'fadePop', 'orderPop', 'assistPop', 'tsizePop', 'spellPop']) closePop(id); }
+function closePops(){ for(const id of ['techPop', 'sizePop', 'layerPop', 'paperPop', 'morePop', 'newPop', 'colorPop', 'tcolorPop', 'shapePop', 'laterPop', 'fadePop', 'orderPop', 'assistPop', 'tsizePop', 'spellPop', 'tabPop']) closePop(id); }
 document.addEventListener('pointerdown', e => {
   if(e.target.closest('.pop') || e.target.closest('#techBtn,#layerBtn,#selSize,#paperBtn,#moreBtn,#newMore,#colorBtn,#shapeBtn,#shapeRail,#laterBtn,#selFade,#selOrder,#assistBtn,[data-act="tcolor"],[data-act="tsize"],[data-act="spell"]')) return;
   closePops();

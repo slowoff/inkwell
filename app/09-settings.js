@@ -662,6 +662,7 @@ async function renderVersion(){
 }
 /* (1.47) Change log: "See changes" next to the version in Settings. Newest first; add an entry with every release. */
 const CHANGELOG = [
+  ['2.11', '2026-12-09', ['Tabs: keep several pages open. Hold a page in the list (right-click with a mouse) and choose In a new tab, or drag it onto the page. The tabs sit above the page; tap one to show it, × to close it', 'Split view: two pages side by side. Drag a page or a tab to the left or right edge of the page, or hold a page and choose On the left / On the right. Touch the other half to write there. × on the other half closes split view']],
   ['2.10', '2026-12-09', ['Selected text (also Claude answers put on the page) has a width grip on its right edge: drag it to make the text wider or narrower. The text wraps again and keeps its size; boxes below it move up or down with it']],
   ['2.9.3', '2026-12-01', ['Moving the page sideways is smoother: it no longer stutters and catches up every few centimetres']],
   ['2.9.2', '2026-12-01', ['Moving the page with a finger no longer gets stuck and then jumps, and the iPad Copy / Paste bar no longer pops up while you do it']],

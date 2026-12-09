@@ -10,6 +10,11 @@ const TIP_TEXT = [
   // top bar / side
   ['#settingsBtn', 'Sync and settings', 'Account, sync, backups, storage and app options'],
   ['#addNb', 'New notebook', 'Add a notebook to the list'],
+  // (2.11) tabs and split view
+  ['.tab-x', 'Close tab', 'The page stays in its notebook; only the tab closes'],
+  ['.tab-go', 'Open tab', 'Show this page. Drag it to the left or right edge of the page to put it beside the other one'],
+  ['#spClose', 'Close split view', 'Only the other page stays; this one stays open as a tab'],
+  ['#spName', 'Page beside', 'Write on this page: it becomes the live half'],
   ['#editSec', 'Rename section', 'Change the name or colour of this section'],
   ['#newPage', 'New page', 'Add an empty page to this section'],
   ['#newMore', 'From template', 'Start a new page from a saved template'],

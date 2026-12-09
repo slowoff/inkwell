@@ -37,6 +37,7 @@ const FILES = [
   'app/06c-answer-lines.js',
   'app/06d-text.js',
   'app/07-binder.js',
+  'app/07b-tabs.js',
   'app/08-import-export.js',
   'app/09-settings.js',
   'app/10-shapes.js',

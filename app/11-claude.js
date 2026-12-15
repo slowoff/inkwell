@@ -34,7 +34,11 @@ const Ask = {
     const p = $('askPanel');
     p.hidden = false; p.classList.remove('min');
     const pos = LSget('inkwell.askPos', null);
-    if(pos){ p.style.left = clamp(pos.x, 4, innerWidth - 120) + 'px'; p.style.top = clamp(pos.y, 4, innerHeight - 60) + 'px'; p.style.right = 'auto'; p.style.bottom = 'auto'; }
+    askWidth(LSget('inkwell.askW', 0));
+    if(pos){
+      p.style.left = clamp(pos.x, 4, Math.max(4, innerWidth - p.offsetWidth - 4)) + 'px'; p.style.right = 'auto';   // (2.12) whole window on screen, also when it is wide
+      if(pos.y != null){ p.style.top = clamp(pos.y, 4, innerHeight - 60) + 'px'; p.style.bottom = 'auto'; }
+    }
     this.renderMode();
     $('askTech').hidden = !Tech.on();
     if(!this.msgs.length) this.empty();
@@ -440,6 +444,9 @@ function askGraph(json){
   const keys = lines.some(l => l.label) ? `<div class="gr-keys">${lines.map((l, i) => l.label ? `<span><i class="gr-k${i % 6}"></i>${esc(String(l.label))}</span>` : '').join('')}</div>` : '';
   return `<figure class="graph">${head}<svg viewBox="0 0 ${W} ${H}" role="img">${svg}</svg>${keys}</figure>`;
 }
+// (2.12) width of the Claude window in px (0 = standard); app.css keeps it inside the screen
+const ASK_W = 430;
+function askWidth(w){ const p = $('askPanel'); if(w > ASK_W) p.style.setProperty('--ask-w', Math.round(w) + 'px'); else p.style.removeProperty('--ask-w'); }
 // (1.88) the Claude panel opens beside a toolbar on the side, not over it
 function askClearBar(){
   const p = $('askPanel'), side = innerWidth >= 761 && $('main').dataset.bar;
@@ -448,7 +455,7 @@ function askClearBar(){
   if(side === 'right' && r.right > t.left - 6) p.style.left = Math.max(4, t.left - 6 - r.width) + 'px';
   else if(side === 'left' && r.left < t.right + 6) p.style.left = t.right + 6 + 'px';
   else return;
-  p.style.top = r.top + 'px'; p.style.right = 'auto'; p.style.bottom = 'auto';
+  p.style.right = 'auto';   // (2.12) sideways only: a window resting on the bottom edge keeps growing upwards
 }
 function renderMd(src){
   const graphs = [];
@@ -594,6 +601,37 @@ $('askIn').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKe
   });
   const up = () => { if(!drag) return; drag = null; const r = $('askPanel').getBoundingClientRect(); LSset('inkwell.askPos', {x: r.left, y: r.top}); };
   $('askHead').addEventListener('pointerup', up); $('askHead').addEventListener('pointercancel', up);
+}
+{
+  // (2.12) drag a side edge to change the width; the other edge stays where it is
+  let drag = null;
+  for(const g of document.querySelectorAll('.ask-grip')){
+    g.addEventListener('pointerdown', e => {
+      if(drag || e.button > 0) return;
+      e.preventDefault();
+      const p = $('askPanel'), r = p.getBoundingClientRect();
+      drag = {id: e.pointerId, x: e.clientX, l: r.left, r: r.right, w: r.width, left: g.dataset.side === 'l', moved: false};
+      g.setPointerCapture(e.pointerId); g.classList.add('on');
+    });
+    g.addEventListener('pointermove', e => {
+      if(!drag || e.pointerId !== drag.id) return;
+      const d = e.clientX - drag.x, p = $('askPanel');
+      if(!drag.moved && Math.abs(d) < 3) return;
+      drag.moved = true;
+      const room = Math.min(innerWidth - 24, drag.left ? drag.r - 4 : innerWidth - 4 - drag.l);
+      askWidth(clamp(drag.w + (drag.left ? -d : d), Math.min(ASK_W, drag.w), Math.max(drag.w, room)));
+      p.style.left = (drag.left ? drag.r - p.offsetWidth : drag.l) + 'px'; p.style.right = 'auto';
+    });
+    const up = e => {
+      if(!drag || e.pointerId !== drag.id) return;
+      const moved = drag.moved; drag = null; g.classList.remove('on');
+      if(!moved) return;
+      const p = $('askPanel'), r = p.getBoundingClientRect();
+      LSset('inkwell.askW', p.style.getPropertyValue('--ask-w') ? r.width : 0);
+      LSset('inkwell.askPos', {x: r.left, y: p.style.top ? r.top : null});   // no y: still resting on the bottom edge
+    };
+    g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  }
 }
 
 /* =====================================================================

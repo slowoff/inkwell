@@ -578,8 +578,19 @@ body.scanning .note{bottom:calc(76px + var(--sab) + var(--up,0px))}
 
 /* ---------- Ask Claude ---------- */
 .ask-tb{color:var(--accent)}
-.ask{position:fixed;z-index:30;right:16px;bottom:calc(16px + var(--sab));width:min(430px,calc(100vw - 24px));max-height:min(72vh,680px);display:flex;flex-direction:column;background:var(--raise);border-radius:16px;box-shadow:var(--shadow),0 0 0 1px var(--line);overflow:hidden}
-.ask.min .ask-log,.ask.min .ask-foot{display:none}
+.ask{position:fixed;z-index:30;right:16px;bottom:calc(16px + var(--sab));width:min(var(--ask-w,430px),calc(100vw - 24px));max-height:min(72vh,680px);display:flex;flex-direction:column;background:var(--raise);border-radius:16px;box-shadow:var(--shadow),0 0 0 1px var(--line)}
+.ask.min .ask-log,.ask.min .ask-foot,.ask.min .ask-grip{display:none}
+/* (2.12) side edges: drag to change the width. The strip reaches a little outside the window; on the right it stays off a mouse scrollbar */
+.ask-grip{position:absolute;top:60px;bottom:58px;width:24px;z-index:2;cursor:ew-resize;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ask-grip.l{left:-10px}
+.ask-grip.r{right:-20px}
+.ask-grip::after{content:"";position:absolute;top:50%;width:4px;height:36px;margin-top:-18px;border-radius:2px;background:var(--muted);opacity:.55}
+.ask-grip.l::after{left:13px}
+.ask-grip.r::after{right:13px}
+.ask-grip.on::after{background:var(--accent);opacity:1}
+@media (any-pointer:coarse){.ask-grip.r{right:-10px}}
+@media (hover:hover){.ask-grip:hover::after{background:var(--accent);opacity:1}}
+@media (max-width:480px){.ask-grip{display:none}}
 .ask{transition:opacity .18s ease,transform .18s ease,visibility 0s}
 .ask.away{opacity:0;transform:translateY(16px);pointer-events:none;visibility:hidden;transition:opacity .18s ease,transform .18s ease,visibility 0s .18s}
 .scan-bar{position:fixed;left:50%;bottom:calc(18px + var(--sab));transform:translateX(-50%);z-index:41;display:flex;align-items:center;gap:10px;background:var(--fg);color:var(--paper);padding:8px 8px 8px 14px;border-radius:14px;font-size:15px;box-shadow:var(--shadow);max-width:calc(100% - 32px);white-space:nowrap}
@@ -1036,7 +1047,7 @@ body.ro-on,body.ro-on *{cursor:grabbing!important}
 .am.bot th,.am.bot td{padding:6px 9px;border:1px solid var(--line);text-align:left;vertical-align:top}
 .am.bot th{background:var(--well);font-weight:600}
 .graph{margin:0 0 .7em;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-.graph svg{display:block;width:100%;height:auto}
+.graph svg{display:block;width:100%;max-width:560px;margin:0 auto;height:auto}
 .gr-title{font-weight:600;font-size:13.5px;margin:0 0 6px}
 .gr-grid{stroke:var(--line);stroke-width:.6}
 .gr-axis{stroke:var(--muted);stroke-width:1}

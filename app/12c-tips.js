@@ -30,6 +30,7 @@ const TIP_TEXT = [
   ['#insertBtn', 'Import', 'Put a PDF, picture, Word file or camera scan on the page'],
   ['#shapeBtn, #shapeRail', 'Shapes', 'Lines, arrows, shapes, compass, grids and graphs'],
   ['#askBtn', 'Ask Claude', 'Ask about a question on the page'],
+  ['.ask-grip', 'Window width', 'Drag to make the Claude window wider or narrower'],
   ['#laterBtn', 'Later', 'Spots you marked to come back to'],
   ['#hwBtn', 'Homework', 'What you marked to do, with due dates'],
   ['#calcBtn', 'Calculator', 'Open the calculator beside the page'],
@@ -150,7 +151,7 @@ const Tip = {
     return null;
   },
   target(n){
-    const b = n && n.closest ? n.closest('button, [role="button"], .ruler-grip, .ruler-turn, [data-tip]') : null;
+    const b = n && n.closest ? n.closest('button, [role="button"], .ask-grip, .ruler-grip, .ruler-turn, [data-tip]') : null;
     return b && !b.disabled ? b : null;
   },
   over(e){

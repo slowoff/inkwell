@@ -81,7 +81,7 @@ async def main():
         # finish, undo, redo
         await page.keyboard.press('Escape'); await page.wait_for_timeout(400)
         html = await page.evaluate("[...__inkwell.cur.items.values()].find(i => i.t === 'x').html")
-        check('font-size: 20px' in html and '<h1>' in html, f'sizes saved in the box ({html})')
+        check('font-size: 20px' in html and '<h1' in html, f'sizes saved in the box ({html})')
         check(await page.evaluate("__inkwell.cleanHTML(" + repr(html) + ")") == html, 'saved html survives cleanHTML unchanged')
         await page.evaluate("__inkwell.undo()"); await page.wait_for_timeout(300)
         n = await page.evaluate("[...__inkwell.cur.items.values()].filter(i => i.t === 'x').length")

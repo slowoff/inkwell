@@ -97,7 +97,7 @@ function finishEditing(){
   cur.items.set(ed.id, nit); el._html = html; if(html !== it.html) cur.lastId = ed.id;
   prepTextEl(el);
   if(ed.isNew) commit([[ed.id, null]], [[ed.id, nit]]);
-  else if(ed.before.html !== html || ed.before.w !== nit.w || ed.before.x !== nit.x || ed.before.y !== nit.y) commit([[ed.id, ed.before]], [[ed.id, nit]]);
+  else if(ed.before.html !== html || ed.before.w !== nit.w || ed.before.x !== nit.x || ed.before.y !== nit.y || ed.before.fs !== nit.fs || ed.before.lh !== nit.lh) commit([[ed.id, ed.before]], [[ed.id, nit]]);
   changed();
 }
 let typeColor = null;   // (1.58.6) colour picked with nothing selected, for the text typed next
@@ -425,6 +425,62 @@ const TSize = {
     else { r.selectNodeContents(el); r.collapse(false); }
     s.removeAllRanges(); s.addRange(r);
   },
+  /* (2.12.1) Rows follow the text size. A size used to sit only on the letters (a span), while every row kept the height of
+     the box's own font: smaller text left the rows where they were with growing gaps. Now the size moves to the box when all
+     text has it, else to each paragraph that has it throughout. Text on ruled answer lines keeps the ruling (1.73.6). */
+  tighten(el, px){
+    const it = cur.items.get(editing.id), BL = 'p,div,li,h1,h2,h3,h4,h5,h6,blockquote,pre,td,th';
+    const size = n => parseFloat(getComputedStyle(n).fontSize), is = n => Math.abs(size(n) - px) < 0.1;
+    // all text inside n has the new size (raised, lowered and code text has its own smaller one)
+    const all = n => {
+      let any = false;
+      const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+      for(let t = n.nodeType === 3 ? n : w.nextNode(); t; t = w.nextNode()){
+        if(!t.data.trim() || t.parentElement.closest('sub,sup,small,big,code')) continue;
+        if(!is(t.parentElement)) return false;
+        any = true;
+      }
+      return any;
+    };
+    const strip = n => n.querySelectorAll('[style]').forEach(k => {
+      if(!k.style.fontSize) return;
+      k.style.fontSize = '';
+      if(!k.getAttribute('style')) k.removeAttribute('style');
+      if(k.tagName === 'SPAN' && !k.attributes.length) k.replaceWith(...k.childNodes);
+    });
+    const blocks = () => { for(const b of el.querySelectorAll(BL)) if(all(b)){ strip(b); if(!is(b)) b.style.fontSize = px + 'px'; } };
+    if(all(el)){
+      if(it.ch ? px > it.ch * 0.82 : !TSize.boxSize(it, px, true)) return;
+      strip(el);
+      TSize.boxSize(it, px);
+      // headings have a size of their own
+      for(const b of el.querySelectorAll(BL)) if(b.textContent.trim() && !is(b)) b.style.fontSize = px + 'px';
+    } else if(!it.lh){
+      // loose text (the first row of a box) becomes a paragraph, so it can have its own row height
+      let run = [];
+      const wrap = () => {
+        if(run.length && run.some(all) && run.every(n => !n.textContent.trim() || all(n))){ const q = document.createElement('p'); run[0].before(q); q.append(...run); }
+        run = [];
+      };
+      if(!is(el)) for(const n of [...el.childNodes]){ if(n.nodeType === 1 && n.matches(BL + ',ul,ol,table,hr')) wrap(); else run.push(n); }
+      wrap();
+      blocks();
+    }
+  },
+  // gives the box itself the size; false (nothing changed) for text on ruled lines, whose rows must stay on them.
+  // Text on a single answer line keeps standing on it, only the rows below move closer. test = only ask
+  boxSize(it, px, test){
+    const o = {fs: Math.round(px / 17 * 1000) / 1000};
+    if(it.ch) o.fs0 = o.fs;
+    else if(it.lh){
+      const base = it.y + baselineOf((it.fs || 1) * 17, it.lh), sn = snapLineAt(it.x + 10, base);
+      if(!sn || sn.rep || Math.abs((sn.yb || sn.y) - base) > 14) return false;
+      o.lh = Math.round(px * 1.35 * 100) / 100;
+      o.y = base - baselineOf(px, o.lh);
+    }
+    if(!test){ const nit = Object.assign({}, it, o); cur.items.set(it.id, nit); itemEl(nit); }
+    return true;
+  },
   apply(px){
     if(!editing || !cur) return;
     const el = elMap.get(editing.id), it = cur.items.get(editing.id);
@@ -436,7 +492,8 @@ const TSize = {
       const fs = Math.round(px / 17 * 1000) / 1000;
       el.querySelectorAll('[style]').forEach(n => { n.style.fontSize = ''; if(!n.getAttribute('style')) n.removeAttribute('style'); });
       const html = el.innerHTML;
-      cur.items.set(it.id, Object.assign({}, it, {fs, html}, it.ch ? {fs0: fs} : {}));
+      if(TSize.boxSize(it, px)) cur.items.set(it.id, Object.assign({}, cur.items.get(it.id), {html}));
+      else cur.items.set(it.id, Object.assign({}, it, {fs, html}));
       el._html = html;
       el.style.fontSize = px + 'px';
       if(it.ch) fitCell(it.id);
@@ -445,6 +502,7 @@ const TSize = {
     }
     const whole = !s.rangeCount || s.isCollapsed || !el.contains(s.anchorNode) || !el.contains(s.focusNode);
     const keep = TSize.offsets(el);
+    if(whole) el.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,blockquote,pre,td,th').forEach(n => { if(n.style.fontSize){ n.style.fontSize = ''; if(!n.getAttribute('style')) n.removeAttribute('style'); } });
     if(whole){ const r = document.createRange(); r.selectNodeContents(el); s.removeAllRanges(); s.addRange(r); }
     // execCommand only knows sizes 1..7: mark with size 7, then turn the new marks into a px size
     const before = new Map([...el.querySelectorAll('font[size]')].map(f => [f, f.getAttribute('size')]));
@@ -479,6 +537,7 @@ const TSize = {
       const p = n.parentElement && n.parentElement.closest('[style]');
       if(n.style.length === 1 && n.style.fontSize && p && el.contains(p) && p !== el && p.style.fontSize === n.style.fontSize) n.replaceWith(...n.childNodes);
     });
+    TSize.tighten(el, px);
     TSize.restore(el, whole && keep ? [keep[1], keep[1]] : keep);
     syncEditingHTML(); fitCell(editing.id); saveContentSoon(); invalidate(0, 0, 1); TSize.label();
   }

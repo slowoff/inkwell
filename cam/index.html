@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone Cam</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cam">
+<style>
+html,body{margin:0;background:#000;color:#eee;font:16px -apple-system,system-ui,sans-serif}
+body{padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+video{width:100%;border-radius:10px;background:#111;max-height:55vh;object-fit:contain}
+.row{display:flex;gap:8px;margin:8px 0}
+button,select{flex:1;font-size:17px;padding:14px;border-radius:10px;border:0;background:#fff;color:#000;font-weight:600}
+button.off{background:#333;color:#eee}
+#st{color:#999;font-size:14px;min-height:18px}
+#fb{background:#111;border:1px solid #333;border-radius:10px;padding:12px;margin:8px 0;white-space:pre-wrap}
+#fb:empty{display:none}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted autoplay></video>
+<div class="row"><button id="go">Start</button><button id="snap" class="off">Send now</button></div>
+<div class="row">
+<select id="iv"><option value="3">every 3 s</option><option value="5" selected>every 5 s</option><option value="10">every 10 s</option><option value="30">every 30 s</option></select>
+<select id="q"><option value="1920">1080p</option><option value="3840">4K</option><option value="1280">720p</option></select>
+</div>
+<div id="st">Tap Start. Allow the camera.</div>
+<div id="fb"></div>
+<canvas id="c" style="display:none"></canvas>
+<script>
+const URL_='https://pubaedzrgrkjifmiqiew.supabase.co';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB1YmFlZHpyZ3JramlmbWlxaWV3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NjY1NTMsImV4cCI6MjEwNzU0MjU1M30.6Poy7oNGlK4ZjJxpCCRz3e9Klu0wydOQY10eMbk7Qms';
+const PATH='fca34aa46f50f682/latest.jpg';
+const $=i=>document.getElementById(i),st=m=>$('st').textContent=m;
+let stream=null,timer=null,busy=false,n=0,lock=null;
+async function start(){
+  const w=+$('q').value;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:w},height:{ideal:Math.round(w*9/16)}}});
+  }catch(e){st('Camera error: '+e.message);return}
+  $('v').srcObject=stream;
+  try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+  $('go').textContent='Stop';
+  schedule();send();
+}
+function stop(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
+  clearInterval(timer);timer=null;if(lock){lock.release();lock=null}
+  $('v').srcObject=null;$('go').textContent='Start';st('Stopped. '+n+' frames sent.');
+}
+function schedule(){clearInterval(timer);timer=setInterval(send,+$('iv').value*1000)}
+async function send(){
+  if(!stream||busy)return;
+  const v=$('v');if(!v.videoWidth)return;
+  busy=true;
+  try{
+    const c=$('c');c.width=v.videoWidth;c.height=v.videoHeight;
+    c.getContext('2d').drawImage(v,0,0);
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));
+    const r=await fetch(URL_+'/storage/v1/object/phonecam/'+PATH,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'max-age=0'},body:b});
+    if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,80));
+    n++;st(c.width+'x'+c.height+', '+Math.round(b.size/1024)+' KB, sent '+new Date().toLocaleTimeString()+' (#'+n+')');
+  }catch(e){st('Upload failed: '+e.message)}
+  busy=false;
+}
+async function poll(){
+  try{
+    const r=await fetch(URL_+'/rest/v1/phonecam_msg?id=eq.1&select=text',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+    const j=await r.json();if(j[0])$('fb').textContent=j[0].text;
+  }catch(e){}
+}
+$('go').onclick=()=>stream?stop():start();
+$('snap').onclick=send;
+$('iv').onchange=()=>stream&&schedule();
+$('q').onchange=()=>{if(stream){stop();start()}};
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&stream&&!lock){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}});
+setInterval(poll,3000);poll();
+</script>
+</body>
+</html>

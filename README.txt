@@ -146,6 +146,9 @@ Files:
   sw.js                         offline cache (VERSION)
   manifest.webmanifest, icons/  home-screen app
   privacy.html                  privacy page for the Google consent screen
+  now/                          Now, a separate phone app at /inkwell/now/ (next bus, lessons,
+                                to-dos). Same login; kinds now and nowt in docs. Has its own
+                                sw.js: raise V there when a file in now/ changes
   lib/                          pdf.js, pdf-lib, KaTeX, supabase-js, docx-preview,
                                 spell/ (spell check: Hunspell + word lists, see its README)
   setup.sql, supabase/          database setup, migrations, edge functions

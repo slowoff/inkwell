@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://pubaedzrgrkjifmiqiew.supabase.co https://transport.opendata.ch https://api.open-meteo.com; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Now</title>
+<meta name="description" content="When to leave, today's lessons, homework, exams and to-dos on one screen. Needs a login.">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Now">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="now.css">
+</head>
+<body>
+<p id="wait" class="page" hidden></p>
+<main id="main" hidden>
+  <header><span id="date"></span><span id="wx"></span><button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></button></header>
+  <section id="lesson" aria-label="Lesson" hidden></section>
+  <nav id="tabs" aria-label="Direction"></nav>
+  <section id="go" aria-label="Way"><div id="hero"></div><div id="more"></div></section>
+  <section id="day" aria-label="Day"></section>
+  <section id="list" aria-label="Homework, exams and to-dos"></section>
+</main>
+<form id="bar" hidden autocomplete="off">
+  <div id="opts" hidden>
+    <div id="types" role="group" aria-label="Kind"><button type="button" data-t="hw">Homework</button><button type="button" data-t="exam">Exam</button><button type="button" data-t="todo">To-do</button><button type="button" data-t="work">Shift</button></div>
+    <div id="meta"><label id="subL"><span id="subT"></span><select id="sub" aria-label="Subject"></select></label><label id="dueL"><span id="dueT">No date</span><input id="due" type="date" aria-label="Date"></label><button type="button" id="noDue" aria-label="Clear the date">Clear</button><button type="button" id="del" hidden>Delete</button></div>
+  </div>
+  <div id="line"><input id="txt" type="text" enterkeyhint="done" autocapitalize="sentences" placeholder="Add: ma p. 42 ex 3" aria-label="Add homework, exam or to-do"><button id="add" disabled>Add</button></div>
+  <div id="toast" role="status" hidden><span></span><button type="button"></button></div>
+</form>
+<form id="login" class="page" hidden>
+  <h1>Now</h1>
+  <p>Sign in with your Inkwell account.</p>
+  <label>Email<input id="email" type="email" autocomplete="username" required></label>
+  <label>Password<input id="pass" type="password" autocomplete="current-password" required></label>
+  <button>Sign in</button>
+  <p id="loginMsg" role="alert"></p>
+  <p class="dim">You use Google for Inkwell? Open Inkwell, then Settings, then Change password. Set a password there and use it here.</p>
+</form>
+<form id="set" class="page" hidden></form>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -20,7 +20,7 @@ button.off{background:#333;color:#eee}
 </head>
 <body>
 <video id="v" playsinline muted autoplay></video>
-<div class="row"><button id="go">Start</button><button id="snap" class="off">Send now</button></div>
+<div class="row"><button id="go">Start</button><button id="snap" class="off">Send now</button><button id="flip" class="off">Flip</button></div>
 <div class="row">
 <select id="iv"><option value="3">every 3 s</option><option value="5">every 5 s</option><option value="10" selected>every 10 s</option><option value="30">every 30 s</option></select>
 <select id="q"><option value="1920">1080p</option><option value="3840">4K</option><option value="1280">720p</option></select>
@@ -33,7 +33,7 @@ const URL_='https://pubaedzrgrkjifmiqiew.supabase.co';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB1YmFlZHpyZ3JramlmbWlxaWV3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NjY1NTMsImV4cCI6MjEwNzU0MjU1M30.6Poy7oNGlK4ZjJxpCCRz3e9Klu0wydOQY10eMbk7Qms';
 const PATH='fca34aa46f50f682/latest.jpg';
 const $=i=>document.getElementById(i),st=m=>$('st').textContent=m;
-let manualStop=false,stream=null,timer=null,busy=false,n=0,lock=null;
+let flipped=localStorage.getItem('flip')==='1',manualStop=false,stream=null,timer=null,busy=false,n=0,lock=null;
 async function start(){
   const w=+$('q').value;
   try{
@@ -56,7 +56,9 @@ async function send(){
   busy=true;
   try{
     const c=$('c');c.width=v.videoWidth;c.height=v.videoHeight;
-    c.getContext('2d').drawImage(v,0,0);
+    const x=c.getContext('2d');
+    if(flipped){x.translate(c.width,c.height);x.rotate(Math.PI)}
+    x.drawImage(v,0,0);
     const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));
     const r=await fetch(URL_+'/storage/v1/object/phonecam/'+PATH,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'max-age=0'},body:b});
     if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,80));
@@ -72,6 +74,9 @@ async function poll(){
 }
 $('go').onclick=()=>{if(stream){manualStop=true;stop()}else{manualStop=false;start()}};
 $('snap').onclick=send;
+function applyFlip(){$('v').style.transform=flipped?'rotate(180deg)':'';$('flip').textContent=flipped?'Flip: on':'Flip'}
+$('flip').onclick=()=>{flipped=!flipped;localStorage.setItem('flip',flipped?'1':'0');applyFlip()};
+applyFlip();
 $('iv').onchange=()=>stream&&schedule();
 $('q').onchange=()=>{if(stream){stop();start()}};
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&stream&&!lock){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}});
